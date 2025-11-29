@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Siparişlerim - Restoran Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4">Siparişlerim</h2>
+
+    {% if orders %}
+    <div class="row">
+        {% for order in orders %}
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Sipariş #{{ order.id }}</h5>
+                    <span class="badge {% if order.status == 'bekliyor' %}bg-warning
+                                     {% elif order.status == 'hazırlanıyor' %}bg-info
+                                     {% elif order.status == 'hazır' %}bg-success
+                                     {% elif order.status == 'tamamlandı' %}bg-secondary
+                                     {% else %}bg-danger{% endif %}">
+                        {{ order.status|title }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Masa:</strong> {{ order.table_number }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Tarih:</strong> {{ order.created_at.strftime('%d.%m.%Y %H:%M') }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Toplam Tutar:</strong> ₺{{ "%.2f"|format(order.total_amount) }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Sipariş Detayı:</strong>
+                        <ul class="list-group list-group-flush">
+                            {% for item in order.items %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ item.menu_item.name }}
+                                <span class="badge bg-primary rounded-pill">{{ item.quantity }} adet</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% if order.status in ['bekliyor', 'hazırlanıyor'] %}
+                    <div class="d-grid">
+                        <a href="{{ url_for('cancel_order', order_id=order.id) }}" 
+                           class="btn btn-danger"
+                           onclick="return confirm('Bu siparişi iptal etmek istediğinizden emin misiniz?')">
+                            <i class="bi bi-x-circle"></i> Siparişi İptal Et
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Henüz siparişiniz bulunmuyor. 
+        <a href="{{ url_for('customer_menu') }}" class="alert-link">Menüye göz atın</a>.
+    </div>
+    {% endif %}
+</div>
+{% endblock %} 

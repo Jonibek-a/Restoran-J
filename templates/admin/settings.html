@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Ayarlar - Restoran Yönetim Sistemi{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-4">Ayarlar</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Profil Ayarları</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('update_admin_profile') }}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Kullanıcı Adı</label>
+                        <input type="text" class="form-control" id="username" name="username" value="{{ current_user.username }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">Mevcut Şifre</label>
+                        <input type="password" class="form-control" id="current_password" name="current_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">Yeni Şifre</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password">
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirm_password" class="form-label">Yeni Şifre (Tekrar)</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Sistem Ayarları</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('update_system_settings') }}">
+                    <div class="mb-3">
+                        <label for="restaurant_name" class="form-label">Restoran Adı</label>
+                        <input type="text" class="form-control" id="restaurant_name" name="restaurant_name" value="{{ settings.restaurant_name }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="currency" class="form-label">Para Birimi</label>
+                        <select class="form-select" id="currency" name="currency">
+                            <option value="TRY" {% if settings.currency == 'TRY' %}selected{% endif %}>Türk Lirası (₺)</option>
+                            <option value="USD" {% if settings.currency == 'USD' %}selected{% endif %}>US Dollar ($)</option>
+                            <option value="EUR" {% if settings.currency == 'EUR' %}selected{% endif %}>Euro (€)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="timezone" class="form-label">Saat Dilimi</label>
+                        <select class="form-select" id="timezone" name="timezone">
+                            <option value="Europe/Istanbul" {% if settings.timezone == 'Europe/Istanbul' %}selected{% endif %}>Türkiye (UTC+3)</option>
+                            <option value="UTC" {% if settings.timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ayarları Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

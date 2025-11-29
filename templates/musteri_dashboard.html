@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Müşteri Paneli - Restoran J{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 mb-2">Hoş Geldiniz, {{ current_user.username }}</h1>
+                <p class="text-muted mb-0">Siparişlerinizi buradan takip edebilirsiniz</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{{ url_for('customer_menu') }}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-2"></i>Yeni Sipariş
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Section -->
+    <div class="card">
+                <div class="card-body">
+            <h5 class="card-title mb-4">Siparişlerim</h5>
+            
+            {% if orders %}
+                    <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Sipariş No</th>
+                                    <th>Masa</th>
+                            <th>Tarih</th>
+                                    <th>Tutar</th>
+                                    <th>Durum</th>
+                            <th class="text-end">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                        {% for order in orders %}
+                                <tr>
+                                    <td>#{{ order.id }}</td>
+                            <td>{{ order.table_number }}</td>
+                            <td>{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            <td>{{ "%.2f"|format(order.total_amount) }} ₺</td>
+                                    <td>
+                                <span class="badge bg-{{ {
+                                    'bekliyor': 'warning',
+                                    'hazırlanıyor': 'info',
+                                    'hazır': 'primary',
+                                    'tamamlandı': 'success',
+                                    'iptal': 'danger'
+                                }[order.status] }}">
+                                    {{ {
+                                        'bekliyor': 'Bekliyor',
+                                        'hazırlanıyor': 'Hazırlanıyor',
+                                        'hazır': 'Hazır',
+                                        'tamamlandı': 'Tamamlandı',
+                                        'iptal': 'İptal Edildi'
+                                    }[order.status] }}
+                                        </span>
+                                    </td>
+                            <td class="text-end">
+                                {% if order.status in ['bekliyor', 'hazırlanıyor'] %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        data-action="cancel-order" 
+                                        data-order-id="{{ order.id }}">
+                                    <i class="bi bi-x-circle me-1"></i>İptal Et
+                                </button>
+                                {% endif %}
+                            </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+                <h3>Henüz Siparişiniz Yok</h3>
+                <p class="text-muted mb-4">İlk siparişinizi vermek için menüye göz atın.</p>
+                <a href="{{ url_for('customer_menu') }}" class="btn btn-primary">
+                    <i class="bi bi-arrow-right me-2"></i>Menüye Git
+                </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: var(--text-light);
+    padding: 2rem;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.dashboard-header h1 {
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.dashboard-header .text-muted {
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.badge {
+    padding: 0.5em 1em;
+    font-weight: 500;
+}
+
+.toast {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.toast-header {
+    border-radius: 10px 10px 0 0;
+}
+
+@media (max-width: 768px) {
+    .dashboard-header {
+        text-align: center;
+        padding: 1.5rem;
+    }
+    
+    .dashboard-header .text-md-end {
+        text-align: center !important;
+        margin-top: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Cancel order buttons
+    const cancelButtons = document.querySelectorAll('[data-action="cancel-order"]');
+    
+    cancelButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const orderId = this.dataset.orderId;
+            if (confirm('Bu siparişi iptal etmek istediğinizden emin misiniz?')) {
+                window.location.href = `/customer/order/cancel/${orderId}`;
+            }
+        });
+    });
+    
+    // Show toast message
+    function showToast(type, message) {
+        const toastContainer = document.querySelector('.toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast show';
+        toast.innerHTML = `
+            <div class="toast-header bg-${type === 'success' ? 'success' : 'danger'} text-white">
+                <i class="bi bi-${type === 'success' ? 'check' : 'exclamation'}-circle me-2"></i>
+                <strong class="me-auto">${type === 'success' ? 'Başarılı' : 'Hata'}</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                </div>
+            <div class="toast-body">
+                ${message}
+            </div>
+        `;
+        toastContainer.appendChild(toast);
+        
+        // Remove toast after 3 seconds
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+});
+</script>
+{% endblock %}

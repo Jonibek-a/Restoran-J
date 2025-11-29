@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Paneli - Restoran J{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 mb-2">Hoş Geldiniz, {{ current_user.username }}</h1>
+                <p class="text-muted mb-0">Restoran yönetim paneli</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{{ url_for('admin_menu') }}" class="btn btn-primary">
+                    <i class="bi bi-menu-button-wide me-2"></i>Menü Yönetimi
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div>
+                        <h6 class="stat-title">Günlük Gelir</h6>
+                        <h2 class="stat-value">{{ "%.2f"|format(daily_revenue) }} ₺</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h6 class="stat-title">Aylık Gelir</h6>
+                        <h2 class="stat-value">{{ "%.2f"|format(monthly_revenue) }} ₺</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div>
+                        <h6 class="stat-title">Aktif Siparişler</h6>
+                        <h2 class="stat-value">{{ active_orders }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon me-3">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <h6 class="stat-title">Toplam Müşteri</h6>
+                        <h2 class="stat-value">{{ total_customers }}</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-clock-history me-2"></i>Son Siparişler
+            </h5>
+            <a href="{{ url_for('admin_reports') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-file-earmark-text me-1"></i>Raporlar
+            </a>
+        </div>
+        <div class="card-body">
+            {% if recent_orders %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Sipariş No</th>
+                            <th>Müşteri</th>
+                            <th>Masa</th>
+                            <th>Tarih</th>
+                            <th>Tutar</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td>{{ order.user.username }}</td>
+                            <td>{{ order.table_number }}</td>
+                            <td>{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            <td>{{ "%.2f"|format(order.total_amount) }} ₺</td>
+                            <td>
+                                <span class="badge bg-{{ {
+                                    'bekliyor': 'warning',
+                                    'hazırlanıyor': 'info',
+                                    'hazır': 'primary',
+                                    'tamamlandı': 'success',
+                                    'iptal': 'danger'
+                                }[order.status] }}">
+                                    {{ {
+                                        'bekliyor': 'Bekliyor',
+                                        'hazırlanıyor': 'Hazırlanıyor',
+                                        'hazır': 'Hazır',
+                                        'tamamlandı': 'Tamamlandı',
+                                        'iptal': 'İptal Edildi'
+                                    }[order.status] }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-inbox display-4 text-muted mb-3"></i>
+                <p class="text-muted mb-0">Henüz sipariş bulunmuyor.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Staff Management -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-people me-2"></i>Personel Yönetimi
+            </h5>
+            <a href="{{ url_for('add_staff') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-person-plus me-1"></i>Personel Ekle
+            </a>
+        </div>
+        <div class="card-body">
+            {% if staff_list %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Kullanıcı Adı</th>
+                            <th>Rol</th>
+                            <th>Kayıt Tarihi</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for staff in staff_list %}
+                        <tr>
+                            <td>{{ staff.username }}</td>
+                            <td>
+                                <span class="badge bg-{{ {
+                                    'waiter': 'info',
+                                    'chef': 'primary'
+                                }[staff.role] }}">
+                                    {{ {
+                                        'waiter': 'Garson',
+                                        'chef': 'Şef'
+                                    }[staff.role] }}
+                                </span>
+                            </td>
+                            <td>{{ staff.created_at.strftime('%d.%m.%Y') }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('edit_staff', staff_id=staff.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil me-1"></i>Düzenle
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        data-action="delete-staff" 
+                                        data-staff-id="{{ staff.id }}">
+                                    <i class="bi bi-trash me-1"></i>Sil
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-people display-4 text-muted mb-3"></i>
+                <p class="text-muted mb-0">Henüz personel bulunmuyor.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: var(--text-light);
+    padding: 2rem;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.dashboard-header h1 {
+    color: var(--text-light);
+    font-weight: 600;
+}
+
+.dashboard-header .text-muted {
+    color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.stat-card {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    height: 100%;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stat-icon i {
+    font-size: 1.5rem;
+    color: var(--text-light);
+}
+
+.stat-title {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+
+.stat-value {
+    color: var(--text-dark);
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+    background: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.5rem;
+}
+
+.badge {
+    padding: 0.5em 1em;
+    font-weight: 500;
+}
+
+.toast {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.toast-header {
+    border-radius: 10px 10px 0 0;
+}
+
+@media (max-width: 768px) {
+    .dashboard-header {
+        text-align: center;
+        padding: 1.5rem;
+    }
+    
+    .dashboard-header .text-md-end {
+        text-align: center !important;
+        margin-top: 1rem;
+    }
+    
+    .stat-card {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Delete staff buttons
+    const deleteButtons = document.querySelectorAll('[data-action="delete-staff"]');
+    
+    deleteButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const staffId = this.dataset.staffId;
+            if (confirm('Bu personeli silmek istediğinizden emin misiniz?')) {
+                fetch(`/admin/staff/delete/${staffId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.reload();
+                    } else {
+                        showToast('error', data.message || 'Personel silinirken bir hata oluştu.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('error', 'Personel silinirken bir hata oluştu.');
+                });
+            }
+        });
+    });
+    
+    // Show toast message
+    function showToast(type, message) {
+        const toastContainer = document.querySelector('.toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast show';
+        toast.innerHTML = `
+            <div class="toast-header bg-${type === 'success' ? 'success' : 'danger'} text-white">
+                <i class="bi bi-${type === 'success' ? 'check' : 'exclamation'}-circle me-2"></i>
+                <strong class="me-auto">${type === 'success' ? 'Başarılı' : 'Hata'}</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body">
+                ${message}
+            </div>
+        `;
+        toastContainer.appendChild(toast);
+        
+        // Remove toast after 3 seconds
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+});
+</script>
+{% endblock %}
